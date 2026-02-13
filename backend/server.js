@@ -7,6 +7,24 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+
+const mysql = require("mysql2");
+
+const db = mysql.createConnection({
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
+});
+
+db.connect(err => {
+    if (err) {
+        console.error("Database connection failed:", err);
+    } else {
+        console.log("MySQL Connected...");
+    }
+});
+
 const genreMap = {
     Action: 28,
     Adventure: 12,
@@ -96,6 +114,32 @@ app.post("/recommend", async (req, res) => {
         res.status(500).json({ error: "TMDB failed" });
     }
 });
+
+app.post("/save", (req, res) => {
+    const { title, mood, genre, poster_path } = req.body;
+
+    db.query(
+        "INSERT INTO favourites (title, mood, genre, poster_path) VALUES (?, ?, ?, ?)",
+        [title, mood, genre, poster_path],
+        (err, result) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: "Database insert failed" });
+            }
+            res.json({ message: "Saved successfully" });
+        }
+    );
+});
+app.get("/favourites", (req, res) => {
+    db.query("SELECT * FROM favourites", (err, results) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: "Database fetch failed" });
+        }
+        res.json(results);
+    });
+});
+
 
 app.listen(5000, () => {
     console.log("Server running on port 5000");
