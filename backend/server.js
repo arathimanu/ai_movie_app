@@ -115,6 +115,58 @@ app.post("/recommend", async (req, res) => {
     }
 });
 
+app.post("/movies", async (req, res) => {
+    const mood = req.body.mood;
+
+    try {
+        const geminiResponse = await axios.post(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+            {
+                contents: [
+                    {
+                        parts: [
+                            {
+                                text: `From this mood: "${mood}", return ONLY one genre from this list:
+Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family, Fantasy, History, Horror, Music, Mystery, Romance, Science Fiction, Thriller, War, Western.`
+                            }
+                        ]
+                    }
+                ]
+            }
+        );
+
+        const genre =
+            geminiResponse.data.candidates[0].content.parts[0].text.trim();
+
+        const genreId = genreMap[genre];
+
+        if (!genreId) {
+            return res.status(400).json({ error: "Invalid genre from AI" });
+        }
+
+
+        const tmdbResponse = await axios.get(
+            "https://api.themoviedb.org/3/discover/movie",
+            {
+                params: {
+                    api_key: process.env.TMDB_API_KEY,
+                    with_genres: genreId
+                }
+            }
+        );
+
+        res.json({
+            genre: genre,
+            movies: tmdbResponse.data.results
+        });
+
+    } catch (error) {
+        console.error(error.response?.data || error.message);
+        res.status(500).json({ error: "Something failed" });
+    }
+});
+
+
 app.post("/save", (req, res) => {
     const { title, mood, genre, poster_path } = req.body;
 
