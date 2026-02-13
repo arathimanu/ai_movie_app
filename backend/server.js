@@ -7,6 +7,28 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const genreMap = {
+    Action: 28,
+    Adventure: 12,
+    Animation: 16,
+    Comedy: 35,
+    Crime: 80,
+    Documentary: 99,
+    Drama: 18,
+    Family: 10751,
+    Fantasy: 14,
+    History: 36,
+    Horror: 27,
+    Music: 10402,
+    Mystery: 9648,
+    Romance: 10749,
+    "Science Fiction": 878,
+    Thriller: 53,
+    War: 10752,
+    Western: 37
+};
+
+
 app.get("/", (req, res) => {
     res.send("Backend is running");
 });
@@ -44,6 +66,34 @@ app.post("/mood", async (req, res) => {
     } catch (error) {
         console.error(error.response?.data || error.message);
         res.status(500).json({ error: "Gemini failed" });
+    }
+});
+
+
+app.post("/recommend", async (req, res) => {
+    const genreName = req.body.genre;
+    const genreId = genreMap[genreName];
+
+    if (!genreId) {
+        return res.status(400).json({ error: "Invalid genre" });
+    }
+
+    try {
+        const response = await axios.get(
+            "https://api.themoviedb.org/3/discover/movie",
+            {
+                params: {
+                    api_key: process.env.TMDB_API_KEY,
+                    with_genres: genreId
+                }
+            }
+        );
+
+        res.json(response.data.results);
+
+    } catch (error) {
+        console.error(error.response?.data || error.message);
+        res.status(500).json({ error: "TMDB failed" });
     }
 });
 
