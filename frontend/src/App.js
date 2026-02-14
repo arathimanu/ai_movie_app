@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import "./App.css";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 
-function App() {
+function Home() {
   const [mood, setMood] = useState("");
   const [movies, setMovies] = useState([]);
   const [genre, setGenre] = useState("");
@@ -15,7 +17,6 @@ function App() {
 
       setGenre(response.data.genre);
       setMovies(response.data.movies);
-
     } catch (error) {
       console.error(error);
     }
@@ -30,7 +31,7 @@ function App() {
         poster_path: movie.poster_path
       });
 
-      alert("Saved!");
+      alert("Saved successfully!");
     } catch (error) {
       console.error(error);
     }
@@ -49,7 +50,7 @@ function App() {
 
       <button onClick={handleSearch}>Search</button>
 
-      <h2>Genre: {genre}</h2>
+      <h3>Genre: {genre}</h3>
 
       <div style={{ display: "flex", flexWrap: "wrap" }}>
         {movies.map((movie) => (
@@ -73,6 +74,64 @@ function App() {
         ))}
       </div>
     </div>
+  );
+}
+
+function Favourites() {
+  const [savedMovies, setSavedMovies] = useState([]);
+
+  useEffect(() => {
+    const fetchFavourites = async () => {
+      try {
+        const response = await axios.get("http://localhost:5000/favourites");
+        setSavedMovies(response.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchFavourites();
+  }, []);
+
+  return (
+    <div className="container">
+
+      <h1>Saved Favourites</h1>
+
+      <div className="movies-grid">
+
+        {savedMovies.map((movie) => (
+          <div key={movie.id} className="movie-card">
+
+            <img
+              src={`https://image.tmdb.org/t/p/w200${movie.poster_path}`}
+              alt={movie.title}
+              style={{ width: "100%" }}
+            />
+            <h4>{movie.title}</h4>
+            <p><strong>Mood:</strong> {movie.mood}</p>
+            <p><strong>Genre:</strong> {movie.genre}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <div className="navbar">
+
+        <Link to="/" style={{ marginRight: "15px" }}>Home</Link>
+        <Link to="/favourites">Favourites</Link>
+      </div>
+
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/favourites" element={<Favourites />} />
+      </Routes>
+    </Router>
   );
 }
 
